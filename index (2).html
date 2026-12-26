@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nidaan CEO dashboard</title>
+<meta name="claude:search" content="A monthly CEO dashboard for Nidaan Diagnostics with 11 measures using illustrative sample data. Pick a month to see green, amber or red status, targets, owners and a trend chart for each measure.">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light}*{box-sizing:border-box}
+body{margin:0;background:#f7f2e8;color:#222;font:14px/1.3 system-ui,sans-serif}
+header{background:#1f3d36;color:#fff;padding:10px 20px;border-bottom:4px solid #e4684a;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+h1{margin:0;font:700 23px Georgia,serif}header p{margin:2px 0 0}header small{color:#ffd2c4}select{font:inherit;padding:5px 8px;margin-left:6px}
+main{padding:10px 20px;max-width:1400px;margin:auto}.w{overflow-x:auto}table{width:100%;border-collapse:collapse;background:#fff;min-width:900px}
+th{background:#1f3d36;color:#fff;text-align:left;padding:5px 8px;font-size:12px}td{padding:4px 8px;border-bottom:1px solid #e5dfd2}td.v{font:700 16px Georgia,serif}
+td.s span{display:inline-block;min-width:62px;text-align:center;color:#fff;font-weight:700;border-radius:12px;padding:1px 8px}
+.Green span,i.Green{background:#17704f}.Amber span,i.Amber{background:#9a5b00}.Red span,i.Red{background:#b3261e}i{font-style:normal;color:#fff;border-radius:12px;padding:2px 10px;margin-right:6px}
+.b{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:10px;margin-top:8px}.b>div{background:#fff;border-radius:8px;padding:8px 14px}h2{font-size:14px;margin:0 0 4px;color:#1f3d36}ul{margin:0;padding-left:18px}
+footer{font-size:12px;margin-top:6px}@media(max-width:450px){.b{grid-template-columns:1fr}}@media print{@page{size:landscape;margin:6mm}body{zoom:.8;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head><body><header><div><h1>Nidaan monthly CEO dashboard</h1><p>Fix retention, open Ahmedabad and Jaipur when ready, expand further only on evidence.</p><small>Monthly figures are illustrative sample data, not actual results. Targets are for FY28.</small></div><div><label>Month<select id="m"></select></label><p id="sum"></p></div></header>
+<main><div class="w"><table id="t"></table></div><div class="b"><div><h2>Act now on red</h2><ul id="act"></ul></div><div><h2>Expansion gates</h2><ul id="gate"></ul></div></div>
+<footer>Green: target met. Amber: short of target. Red: alert level breached. Case baselines exclude exits in days 0–14; restate them in month 1.</footer></main><script>
+const D=[["People","HCE attrition","%",62,50,55,0,"CHRO",[62,61,59,57,56,54]],["People","90-day leavers","%",38,28,33,0,"CHRO",[38,37,35,34,32,30]],["People","Early no-shows","%",11,6,9,0,"Talent lead",[11,10,9,8,7,6]],["People","HCEs per manager","",82,60,70,0,"COO",[82,80,76,72,68,66]],["People","Lab tech attrition","%",24,20,22,0,"CHRO",[24,24,23,23,22,21]],["Operations","Re-collection","%",5.1,4,4.6,0,"COO",[5.1,5,4.9,4.8,4.7,4.7]],["Operations","Late samples","%",14,8,11,0,"COO",[14,13,13,12,11,10]],["Operations","Analyser utilisation","%",58,62,58,1,"COO",[58,58,58,57,57,57]],["Customers","Home NPS","",36,44,40,1,"Customer head",[36,37,39,41,43,44]],["Customers","Repeat share","%",52,55,52,1,"Marketing",[52,52,52,53,53,53]],["Finance","EBITDA margin","%",11.7,10.6,10,1,"CFO",[11.5,11,10.4,10.2,9.9,9.8]]];
+const DEF={"HCE attrition":"All exits ÷ average HCEs, annualised","90-day leavers":"Joiners gone by day 90 ÷ cohort","Early no-shows":"Gone in first 14 days ÷ joiners","HCEs per manager":"HCEs ÷ area managers","Lab tech attrition":"Annualised exits ÷ average lab staff","Re-collection":"Repeat draws ÷ home visits","Late samples":"Samples over 6 hours ÷ home samples","Analyser utilisation":"Tests run ÷ capacity","Home NPS":"Monthly customer survey score","Repeat share":"Repeat-customer visits ÷ home visits","EBITDA margin":"EBITDA ÷ revenue"};const FIX={"HCE attrition":"Review routes and manager span by city","90-day leavers":"Ride-along and buddy review for each new cohort","Early no-shows":"Fix hiring channel and first-week contact","HCEs per manager":"Fill area manager vacancies","Lab tech attrition":"Stay interviews and roster review","Re-collection":"Split causes: retrain technique; fix transport and labels","Late samples":"Change courier cut-offs","Analyser utilisation":"Hold new labs; route volume to hubs","Home NPS":"Fix slot reliability; call back detractors","Repeat share":"Win back customers after failed visits","EBITDA margin":"CFO review; hold the next spend tranche"};
+const M=["January","February","March","April","May","June"],$=i=>document.getElementById(i),sel=$("m");
+M.forEach((x,i)=>sel.add(new Option(x+" 2027",i)));sel.value=5;
+const st=(v,t,r,up)=>(up?v<r:v>r)?"Red":(up?v>=t:v<=t)?"Green":"Amber";
+function draw(){const n=+sel.value,c={Green:0,Amber:0,Red:0};let red="";
+$("t").innerHTML="<tr><th>Area</th><th>Measure</th><th>Definition</th><th>Baseline</th><th>Target</th><th>Alert if</th><th>Actual</th><th>Status</th><th>Owner</th></tr>"+D.map(([a,k,u,b,t,r,up,o,v])=>{const s=st(v[n],t,r,up);c[s]++;if(s=="Red")red+=`<li><b>${k}:</b> ${FIX[k]} (${o})</li>`;
+return `<tr><td>${a}</td><td><b>${k}</b></td><td>${DEF[k]}</td><td>${k=="Early no-shows"?"About ":""}${b}${u}</td><td>${t}${u}</td><td>${up?"<":">"} ${r}${u}</td><td class="v">${v[n]}${u}</td><td class="s ${s}"><span>${s}</span></td><td>${o}</td></tr>`}).join("");
+$("sum").innerHTML=Object.entries(c).map(([k,v])=>`<i class="${k}">${v} ${k}</i>`).join("");
+$("act").innerHTML=red||"<li>No measure is past its alert level.</li>";
+const q=D[1][8][n];$("gate").innerHTML=`<li><b>${q>33?"Pause new openings":"Retention gate open"}:</b> 90-day leavers ${q}% (pause above 33%)</li><li><b>Ahmedabad and Jaipur:</b> signed roster and tested courier</li><li><b>Chennai and Kochi:</b> decide for April 2028 on evidence</li>`}
+sel.onchange=draw;draw();
+</script></body></html>
